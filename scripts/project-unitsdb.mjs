@@ -424,7 +424,7 @@ const meta = {
   version: schemaVersion,
   release: process.env.UNITSDB_RELEASE || git(['describe', '--tags', '--exact-match', 'HEAD']),
   commit: process.env.UNITSDB_COMMIT || git(['rev-parse', 'HEAD']),
-  site: 'https://unitsdb.org',
+  site: 'https://www.unitsdb.org',
 };
 
 const collections = {
@@ -477,7 +477,7 @@ for (const removed of removedOut) {
 }
 
 // 4. JSON-LD (canonical unitsdb.org URLs).
-const BASE = 'https://unitsdb.org';
+const BASE = 'https://www.unitsdb.org';
 const CTX = `${BASE}/context.jsonld`;
 const byIdentifier = {};
 for (const [key, items] of Object.entries(collections)) {

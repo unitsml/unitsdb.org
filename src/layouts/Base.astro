@@ -10,7 +10,7 @@ interface Props {
 
 const { title, description = 'The UnitsDB register: units, quantities, dimensions, prefixes, scales, unit systems and currencies.', currentPath } = Astro.props;
 const meta = getMeta();
-const canonical = new URL(currentPath ?? Astro.url.pathname, Astro.site ?? 'https://unitsdb.org').href;
+const canonical = new URL(currentPath ?? Astro.url.pathname, Astro.site ?? 'https://www.unitsdb.org').href;
 const path = currentPath ?? Astro.url.pathname;
 ---
 

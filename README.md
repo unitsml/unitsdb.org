@@ -1,6 +1,6 @@
 # unitsdb.org
 
-The UnitsDB register website: <https://unitsdb.org>.
+The UnitsDB register website: <https://www.unitsdb.org>. The apex domain unitsdb.org redirects to www.unitsdb.org, and unitsdb.net forwards there.
 
 The site is built from a tagged [UnitsDB](https://github.com/unitsml/unitsdb) data release and
 publishes the register as browseable pages plus static JSON and JSON-LD endpoints at stable URLs.

@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://unitsdb.org',
+  site: 'https://www.unitsdb.org',
   outDir: './dist',
 });

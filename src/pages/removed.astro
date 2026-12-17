@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { getRemoved } from '../lib/data';
+
+const removed = getRemoved();
+---
+
+<Base title="Removed units — UnitsDB" description="Units that have been deprecated and removed from UnitsDB, with their resolving status pages." currentPath="/removed/">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">UnitsDB</a> / Removed units
+  </nav>
+  <h1>Removed units</h1>
+  <p class="lead">
+    These units are no longer part of the UnitsDB register. Their identifiers remain resolvable
+    at their original URLs so references continue to find them and see their status.
+  </p>
+
+  {removed.length === 0 ? (
+    <p class="count-note">No removed units are recorded.</p>
+  ) : (
+    <div class="entity-list">
+      {removed.map((r) => (
+        <a class="entity-row" href={`/units/${r.slug}/`}>
+          <span class="entity-main">
+            <span class="entity-name">{r.name}</span>
+            <span class="entity-id">{r.id}</span>
+            <span class="badge warn">{r.status}</span>
+            {r.replacement && <span class="entity-id">replaced by {r.replacement.name} ({r.replacement.id})</span>}
+          </span>
+          <span class="entity-symbol">{r.removed_in ?? ''}</span>
+        </a>
+      ))}
+    </div>
+  )}
+</Base>

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "u:inch_cubed",
+    "names": [
+      { "value": "inch cubed", "lang": "en" }
+    ],
+    "identifiers": [
+      { "type": "nist", "id": "NISTu209" },
+      { "type": "unitsml", "id": "u:inch_cubed" }
+    ],
+    "symbols": {
+      "unicode": "in³",
+      "ascii": "in^3",
+      "html": "in<sup>3</sup>",
+      "id": "in^3_section_modulus"
+    },
+    "status": "deprecated",
+    "replaced_by": "u:cubic_inch",
+    "removed_in": "v2.2.5",
+    "reason": "Duplicate of u:cubic_inch. The record's NISTu209 identifier and NISTq146 quantity reference now live on u:cubic_inch, with NISTq10 (volume) as its primary quantity."
+  }
+]

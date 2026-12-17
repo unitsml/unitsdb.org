@@ -132,6 +132,7 @@ for (const d of dimensionsData.dimensions ?? []) {
     expression,
     dimensionless,
     components,
+    unit_count: 0,
     quantities: [],
     identifiers: identifiers.map((i) => ({ type: i.type ?? '', id: i.id ?? '' })),
     references: (d.references ?? []).map((r) => ({ type: r.type ?? '', authority: r.authority ?? '', uri: r.uri ?? '' })),
@@ -142,7 +143,7 @@ for (const d of dimensionsData.dimensions ?? []) {
 const dimInfoFor = (rawId) => {
   const d = rawId ? dimByRawId.get(rawId) : undefined;
   if (!d) return null;
-  return { id: d.id, slug: d.slug, name: d.name, expression: d.expression, components: d.components, dimensionless: d.dimensionless };
+  return { id: d.id, slug: d.slug, name: d.name, expression: d.expression, components: d.components, dimensionless: d.dimensionless, unit_count: d.unit_count };
 };
 
 // ── Quantities (first pass: names, type, dimension reference) ──
@@ -333,6 +334,10 @@ for (const unit of unitsOut) {
   if (unit.scale) {
     const sItem = scaleByRawId.get(unit.scale.id);
     if (sItem) sItem.unit_count += 1;
+  }
+  if (unit.dimension) {
+    const dItem = dimByRawId.get(unit.dimension.id);
+    if (dItem) dItem.unit_count += 1;
   }
   for (const ru of unit.root_units ?? []) {
     if (ru.prefix) {

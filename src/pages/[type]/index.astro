@@ -8,17 +8,88 @@ export function getStaticPaths() {
 
 const { collection } = Astro.props as { collection: Collection };
 const items = collectionItems(collection);
-const rows = items
+
+interface Cell {
+  text: string;
+  href?: string;
+  code?: boolean;
+  className?: string;
+}
+interface Row {
+  href: string;
+  name: string;
+  sub: string | null;
+  search: string;
+  cells: Cell[];
+}
+
+let columns: string[] = [];
+const rows: Row[] = items
+  .slice()
+  .sort((a, b) => displayName(a).localeCompare(displayName(b)))
   .map((item) => {
-    let symbol = '';
-    if (collection.key === 'units' || collection.key === 'prefixes') symbol = item.symbols?.unicode ?? item.symbols?.ascii ?? item.symbol ?? '';
-    else if (collection.key === 'dimensions') symbol = item.expression ?? '';
-    else if (collection.key === 'quantities' || collection.key === 'scales') symbol = item.unitsml_id ?? '';
-    else if (collection.key === 'systems') symbol = item.short ?? '';
-    else if (collection.key === 'currencies') symbol = item.unitsml_id ?? '';
-    return { slug: itemSlug(item), item, name: displayName(item), symbol };
-  })
-  .sort((a, b) => a.name.localeCompare(b.name));
+    const href = `/${collection.route}/${itemSlug(item)}/`;
+    const sub = item.unitsml_id ?? item.id ?? null;
+    let cells: Cell[] = [];
+
+    if (collection.key === 'units') {
+      columns = ['Unit', 'Symbol', 'Primary quantity', 'Dimension', 'Status'];
+      const primary = item.quantities?.find((q: any) => q.primary) ?? item.quantities?.[0];
+      cells = [
+        { text: item.symbols?.unicode ?? item.symbols?.ascii ?? '—', code: true },
+        { text: primary?.name ?? '—', href: primary ? `/quantities/${primary.slug}/` : undefined },
+        { text: item.dimension ? `${item.dimension.name} (${item.dimension.expression})` : '—', href: item.dimension ? `/dimensions/${item.dimension.slug}/` : undefined },
+        { text: item.status === 'historic' ? 'Historic' : 'Current', className: item.status === 'historic' ? 'unitsdb-muted' : 'unitsdb-ok' },
+      ];
+    } else if (collection.key === 'quantities') {
+      columns = ['Quantity', 'Type', 'Dimension', 'Units'];
+      cells = [
+        { text: item.type ?? '—' },
+        { text: item.dimension ? `${item.dimension.name} (${item.dimension.expression})` : '—', href: item.dimension ? `/dimensions/${item.dimension.slug}/` : undefined },
+        { text: String(item.unit_count ?? 0) },
+      ];
+    } else if (collection.key === 'dimensions') {
+      columns = ['Dimension', 'Expression', 'Dimensionless', 'Quantities', 'Units'];
+      cells = [
+        { text: item.expression ?? '—', code: true },
+        { text: item.dimensionless ? 'Yes' : 'No' },
+        { text: String(item.quantities?.length ?? 0) },
+        { text: String(item.unit_count ?? 0) },
+      ];
+    } else if (collection.key === 'prefixes') {
+      columns = ['Prefix', 'Symbol', 'Factor', 'Units'];
+      cells = [
+        { text: item.symbol ?? '—', code: true },
+        { text: item.factor ?? '—', code: true },
+        { text: String(item.units?.length ?? 0) },
+      ];
+    } else if (collection.key === 'scales') {
+      columns = ['Scale', 'Units', 'Description'];
+      cells = [
+        { text: String(item.unit_count ?? 0) },
+        { text: item.description?.join(' ') || '—', className: 'unitsdb-desc-cell' },
+      ];
+    } else if (collection.key === 'systems') {
+      columns = ['Unit system', 'Short name', 'Acceptable', 'Units'];
+      cells = [
+        { text: item.short ?? '—', code: true },
+        { text: item.acceptable === null || item.acceptable === undefined ? '—' : item.acceptable ? 'Yes' : 'No' },
+        { text: String(item.unit_count ?? 0) },
+      ];
+    } else if (collection.key === 'currencies') {
+      columns = ['Currency', 'Numeric code', 'Minor unit', 'Status'];
+      const numeric = item.identifiers?.find((i: any) => i.type === 'iso4217_numeric')?.id ?? '—';
+      cells = [
+        { text: numeric, code: true },
+        { text: item.minor_unit_exponent === null || item.minor_unit_exponent === undefined ? '—' : String(item.minor_unit_exponent) },
+        { text: item.status ?? '—', className: item.status === 'active' ? 'unitsdb-ok' : 'unitsdb-muted' },
+      ];
+    }
+
+    const search = [displayName(item), sub ?? '', ...cells.map((c) => c.text)].join(' ').toLowerCase();
+    return { href, name: displayName(item), sub, search, cells };
+  });
+
 const jsonFile = collection.key === 'systems' ? 'unit_systems.json' : `${collection.key}.json`;
 ---
 
@@ -28,16 +99,31 @@ const jsonFile = collection.key === 'systems' ? 'unit_systems.json' : `${collect
     <p class="unitsdb-lead">{collection.description}</p>
     <div class="unitsdb-toolbar">
       <input id="filter" type="search" placeholder={`Filter ${collection.label.toLowerCase()}…`} aria-label={`Filter ${collection.label}`} autocomplete="off" />
-      <p class="unitsdb-count" id="count-note">{items.length} entries · <a href={`/${jsonFile}`}>JSON</a></p>
+      <p class="unitsdb-count"><span id="count-note">{items.length} entries</span> · <a href={`/${jsonFile}`}>JSON</a></p>
     </div>
-    <div class="unitsdb-list" id="entity-list">
-      {rows.map((row) => (
-        <a href={`/${collection.route}/${row.slug}/`} class="unitsdb-item" data-search={`${row.name} ${row.item.unitsml_id ?? ''} ${row.item.id ?? ''} ${row.symbol}`.toLowerCase()}>
-          <strong>{row.name}</strong>
-          {row.symbol && <code>{row.symbol}</code>}
-        </a>
-      ))}
+    <div class="unitsdb-table-wrap">
+      <table class="unitsdb-table">
+        <thead>
+          <tr>{columns.map((column) => <th>{column}</th>)}</tr>
+        </thead>
+        <tbody id="entity-list">
+          {rows.map((row) => (
+            <tr data-search={row.search}>
+              <td>
+                <a class="unitsdb-name" href={row.href}>{row.name}</a>
+                {row.sub && <div class="unitsdb-sub">{row.sub}</div>}
+              </td>
+              {row.cells.map((cell) => (
+                <td>
+                  {cell.href ? <a href={cell.href}>{cell.text}</a> : cell.code ? <code>{cell.text}</code> : <span class={cell.className}>{cell.text}</span>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
+    <p id="empty-note" class="unitsdb-empty" hidden>No entries match your filter.</p>
   </div>
 </Base>
 
@@ -56,7 +142,7 @@ const jsonFile = collection.key === 'systems' ? 'unit_systems.json' : `${collect
     align-items: center;
     gap: 1rem;
     flex-wrap: wrap;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1rem;
   }
   .unitsdb-toolbar input {
     flex: 1 1 280px;
@@ -78,28 +164,65 @@ const jsonFile = collection.key === 'systems' ? 'unit_systems.json' : `${collect
     color: var(--vp-c-text-3);
     margin: 0;
   }
-  .unitsdb-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  .unitsdb-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.75rem 1rem;
-    background: var(--vp-c-bg-soft);
+  .unitsdb-table-wrap {
+    overflow-x: auto;
     border: 1px solid var(--vp-c-divider);
     border-radius: 8px;
+  }
+  .unitsdb-table-wrap table {
+    margin: 0;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .unitsdb-table-wrap th {
+    text-align: left;
+    padding: 0.6rem 0.75rem;
+    background: var(--vp-c-bg-soft);
+    border-bottom: 1px solid var(--vp-c-divider);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--vp-c-text-3);
+    white-space: nowrap;
+  }
+  .unitsdb-table-wrap td {
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--vp-c-divider);
+    vertical-align: baseline;
+  }
+  .unitsdb-table-wrap td code {
+    white-space: nowrap;
+  }
+  .unitsdb-table-wrap tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .unitsdb-table-wrap tbody tr:hover {
+    background: var(--vp-c-bg-soft);
+  }
+  .unitsdb-name {
+    font-weight: 600;
     text-decoration: none;
-    color: inherit;
   }
-  .unitsdb-item:hover {
-    border-color: var(--vp-c-brand-1);
+  .unitsdb-sub {
+    font-size: 0.75rem;
+    color: var(--vp-c-text-3);
+    font-family: 'JetBrains Mono', 'SF Mono', monospace;
   }
-  .unitsdb-item code {
-    font-size: 0.875rem;
+  .unitsdb-ok {
+    color: #0f766e;
+    font-weight: 600;
+  }
+  .unitsdb-muted {
+    color: var(--vp-c-text-3);
+  }
+  .unitsdb-desc-cell {
+    color: var(--vp-c-text-2);
+    max-width: 520px;
+  }
+  .unitsdb-empty {
+    margin-top: 1rem;
     color: var(--vp-c-text-3);
   }
 </style>
@@ -109,18 +232,20 @@ const jsonFile = collection.key === 'systems' ? 'unit_systems.json' : `${collect
     var input = document.getElementById('filter');
     var list = document.getElementById('entity-list');
     var note = document.getElementById('count-note');
+    var empty = document.getElementById('empty-note');
     if (!input || !list) return;
-    var rows = Array.prototype.slice.call(list.querySelectorAll('.unitsdb-item'));
+    var rows = Array.prototype.slice.call(list.querySelectorAll('tr'));
     var total = rows.length;
     input.addEventListener('input', function () {
       var q = input.value.trim().toLowerCase();
       var shown = 0;
       rows.forEach(function (row) {
         var match = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1;
-        row.style.display = match ? '' : 'none';
+        row.hidden = !match;
         if (match) shown++;
       });
       if (note) note.textContent = (q ? shown + ' of ' + total : total) + ' entries';
+      if (empty) empty.hidden = shown !== 0;
     });
   })();
 </script>

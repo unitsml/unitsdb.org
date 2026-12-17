@@ -13,6 +13,8 @@ interface Props {
 
 const { title, description, sidebarTitle = 'On this page', sidebarItems = [] } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://www.unitsdb.org').href;
+const path = Astro.url.pathname;
+const isActive = (link: string) => link.startsWith('/') && (link === '/' ? path === '/' : path === link || path.startsWith(link));
 ---
 
 <!DOCTYPE html>
@@ -46,7 +48,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://www.unitsdb
         <span class="sidebar-title">{sidebarTitle}</span>
         <nav class="sidebar-nav">
           {sidebarItems.map(item => (
-            <a href={item.link} class="sidebar-link">{item.text}</a>
+            <a href={item.link} class:list={["sidebar-link", { active: isActive(item.link) }]} aria-current={isActive(item.link) ? "page" : undefined}>{item.text}</a>
           ))}
         </nav>
       </div>
@@ -100,6 +102,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://www.unitsdb
     });
     if (items.length === 0) {
       document.querySelector('.toc-group')?.style.setProperty('display', 'none');
+      document.querySelector('.content-layout')?.classList.add('no-toc');
     }
 
     // Scroll-spy: highlight the heading currently in view
@@ -203,6 +206,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://www.unitsdb
   .sidebar-link:hover {
     color: var(--vp-c-brand-1);
     background: var(--vp-c-bg-soft);
+  }
+  .sidebar-link.active {
+    color: var(--vp-c-brand-1);
+    background: var(--vp-c-bg-soft);
+    border-left-color: var(--unitsml-teal);
+    font-weight: 600;
   }
 
   .content-main {
@@ -379,8 +388,16 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://www.unitsdb
     }
   }
 
+  .content-layout.no-toc {
+    grid-template-columns: 220px 1fr;
+  }
+  .content-layout.no-toc .content-toc {
+    display: none;
+  }
+
   @media (max-width: 1024px) {
-    .content-layout {
+    .content-layout,
+    .content-layout.no-toc {
       grid-template-columns: 200px 1fr;
     }
     .content-toc {

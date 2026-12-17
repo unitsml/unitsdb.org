@@ -544,4 +544,25 @@ writeJson(PUBLIC_OUT, 'unitsdb.jsonld', {
   '@graph': Object.entries(collections).flatMap(([key, items]) => items.map((e) => toLd(key, e))),
 });
 
+// 5. Global search index for the site.
+const SEARCH_LABEL = { units: 'Unit', quantities: 'Quantity', dimensions: 'Dimension', prefixes: 'Prefix', scales: 'Scale', unit_systems: 'Unit system', currencies: 'Currency' };
+const searchOut = [];
+for (const [key, items] of Object.entries(collections)) {
+  const route = routes[key];
+  for (const item of items) {
+    let symbol = '';
+    if (key === 'units' || key === 'prefixes') symbol = item.symbols?.unicode ?? item.symbols?.ascii ?? item.symbol ?? '';
+    else if (key === 'dimensions') symbol = item.expression ?? '';
+    else if (key === 'quantities') symbol = item.unitsml_id ?? '';
+    else if (key === 'currencies') symbol = item.status ?? '';
+    else if (key === 'systems') symbol = item.short ?? '';
+    else if (key === 'scales') symbol = item.unitsml_id ?? '';
+    searchOut.push({ collection: route, label: SEARCH_LABEL[key], slug: item.slug, name: item.name, unitsml_id: item.unitsml_id ?? null, symbol, status: item.status ?? null });
+  }
+}
+for (const removed of removedOut) {
+  searchOut.push({ collection: 'units', label: 'Unit', slug: removed.slug, name: removed.name, unitsml_id: removed.id, symbol: removed.symbols?.unicode ?? removed.symbols?.ascii ?? '', status: removed.status });
+}
+fs.writeFileSync(path.join(PUBLIC_OUT, 'search.json'), JSON.stringify(searchOut), 'utf-8');
+
 console.log(`projected UnitsDB ${meta.release ?? meta.commit ?? 'checkout'} (schema ${schemaVersion}): ${JSON.stringify(stats)}`);

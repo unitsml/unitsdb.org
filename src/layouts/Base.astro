@@ -1,5 +1,6 @@
 ---
 import ContentLayout from './ContentLayout.astro';
+import { COLLECTIONS } from '../lib/data';
 
 interface Props {
   title: string;
@@ -9,8 +10,9 @@ interface Props {
 
 const { title, description } = Astro.props;
 const sidebarItems = [
-  { text: 'UnitsDB', link: '/' },
-  { text: 'Schemas', link: 'https://www.unitsml.org/schemas' },
+  { text: 'Overview', link: '/' },
+  ...COLLECTIONS.map((collection) => ({ text: collection.label, link: `/${collection.route}/` })),
+  { text: 'Removed units', link: '/removed/' },
 ];
 ---
 

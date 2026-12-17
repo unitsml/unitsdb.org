@@ -1,0 +1,72 @@
+---
+import '../styles/global.css';
+import { COLLECTIONS, getMeta } from '../lib/data';
+
+interface Props {
+  title: string;
+  description?: string;
+  currentPath?: string;
+}
+
+const { title, description = 'The UnitsDB register: units, quantities, dimensions, prefixes, scales, unit systems and currencies.', currentPath } = Astro.props;
+const meta = getMeta();
+const canonical = new URL(currentPath ?? Astro.url.pathname, Astro.site ?? 'https://unitsdb.org').href;
+const path = currentPath ?? Astro.url.pathname;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#2d2c69" />
+  <meta property="og:site_name" content="UnitsDB" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="" width="26" height="26" />
+        <span>UnitsDB</span>
+      </a>
+      <nav class="top-nav" aria-label="Collections">
+        {COLLECTIONS.map((c) => (
+          <a href={`/${c.route}/`} aria-current={path.startsWith(`/${c.route}/`) ? 'page' : undefined}>{c.label}</a>
+        ))}
+      </nav>
+      <div class="external-links">
+        <a href="https://unitsml.org/">UnitsML</a>
+        <a href="https://github.com/unitsml/unitsdb">GitHub</a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <slot />
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        UnitsDB — the units register of the UnitsML family.
+        {meta.release && <span> Data {meta.release}</span>}
+        {!meta.release && meta.commit && <span> Data {String(meta.commit).slice(0, 12)}</span>}
+        {meta.schema_version && <span> · schema {meta.schema_version}</span>}
+      </div>
+      <div class="footer-links">
+        <a href="https://unitsml.org/">UnitsML standard</a>
+        <a href="https://github.com/unitsml/unitsdb">unitsdb data</a>
+        <a href="/removed/">Removed units</a>
+        <a href="/index.json">JSON API</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

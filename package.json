@@ -1,0 +1,21 @@
+{
+  "name": "unitsdb-site",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The UnitsDB register website.",
+  "scripts": {
+    "data": "node scripts/project-unitsdb.mjs",
+    "dev": "node scripts/project-unitsdb.mjs && astro dev",
+    "build": "node scripts/project-unitsdb.mjs && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.1.1",
+    "js-yaml": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3"
+  }
+}

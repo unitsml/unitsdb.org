@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import { COLLECTIONS, collectionItems, getMeta, getRemoved, getStats } from '../lib/data';
+
+const meta = getMeta();
+const stats = getStats();
+const removed = getRemoved();
+const counts: Record<string, number> = {
+  units: stats.units,
+  quantities: stats.quantities,
+  dimensions: stats.dimensions,
+  prefixes: stats.prefixes,
+  scales: stats.scales,
+  systems: stats.unit_systems,
+  currencies: stats.currencies,
+};
+const source = meta.release ?? meta.commit ?? 'a local checkout';
+---
+
+<Base title="UnitsDB — the units register" currentPath="/">
+  <section class="hero">
+    <p class="eyebrow">UnitsDB</p>
+    <h1>The database of scientific units</h1>
+    <p class="lead">
+      UnitsDB is the UnitsML register of units, quantities, dimensions, prefixes, scales,
+      unit systems and currencies. Every entry carries stable identifiers and links to the
+      collections it belongs to.
+    </p>
+    <p class="meta-line">
+      Built from the UnitsDB data release <code>{source}</code>
+      {meta.schema_version && <> · schema <code>{meta.schema_version}</code></>}
+      · <a href="https://github.com/unitsml/unitsdb">source data</a>
+      · <a href="/index.json">JSON API</a>
+      · <a href="/unitsdb.jsonld">JSON-LD</a>
+    </p>
+  </section>
+
+  <section class="card-grid">
+    {COLLECTIONS.map((c) => (
+      <a class="card" href={`/${c.route}/`}>
+        <h2>{c.label}</h2>
+        <span class="count">{counts[c.key as keyof typeof counts] ?? collectionItems(c).length}</span>
+        <span class="card-desc">{c.description}</span>
+      </a>
+    ))}
+  </section>
+
+  <section>
+    <h2>Resolving removed units</h2>
+    <p>
+      Units removed from UnitsDB keep their identifiers and resolve to a status page instead of
+      disappearing. {removed.length === 0
+        ? 'No removed units are recorded yet.'
+        : <>There {removed.length === 1 ? 'is' : 'are'} {removed.length} recorded removed {removed.length === 1 ? 'unit' : 'units'}; see <a href="/removed/">the removed-units list</a>.</>}
+    </p>
+  </section>
+
+  <section>
+    <h2>Data access</h2>
+    <p class="lead">
+      The register is available as static JSON and JSON-LD at stable URLs:
+      <code>/units.json</code>, <code>/quantities.json</code>, <code>/dimensions.json</code>,
+      <code>/prefixes.json</code>, <code>/scales.json</code>, <code>/unit_systems.json</code>,
+      <code>/currencies.json</code>, <code>/index.json</code>, <code>/stats.json</code>,
+      <code>/removed-units.json</code>, and per-entry files at
+      <code>/&lt;collection&gt;/&lt;slug&gt;.json</code> (for example
+      <a href="/units/u_cubic_inch.json">/units/u_cubic_inch.json</a>).
+    </p>
+  </section>
+</Base>

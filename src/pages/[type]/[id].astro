@@ -1,0 +1,380 @@
+---
+import Base from '../../layouts/Base.astro';
+import { COLLECTIONS, collectionByRoute, collectionItems, displayName, getRemoved, identifierIndex, itemSlug, type Collection } from '../../lib/data';
+
+const indexes = new Map<string, Map<string, any>>();
+for (const c of COLLECTIONS) indexes.set(c.route, identifierIndex(collectionItems(c)));
+
+export function getStaticPaths() {
+  const paths: any[] = [];
+  const seen = new Set<string>();
+  for (const c of COLLECTIONS) {
+    for (const item of collectionItems(c)) {
+      const id = itemSlug(item);
+      const key = `${c.route}/${id}`;
+      if (seen.has(key)) throw new Error(`duplicate route ${key}`);
+      seen.add(key);
+      paths.push({ params: { type: c.route, id }, props: { collection: c, item, isRemoved: false } });
+    }
+  }
+  for (const r of getRemoved()) {
+    const key = `units/${r.slug}`;
+    if (seen.has(key)) throw new Error(`duplicate tombstone route ${key}`);
+    seen.add(key);
+    paths.push({ params: { type: 'units', id: r.slug }, props: { collection: collectionByRoute('units'), item: r, isRemoved: true } });
+  }
+  return paths;
+}
+
+const { collection, item, isRemoved } = Astro.props as { collection: Collection; item: any; isRemoved: boolean };
+const slug = item.slug ?? itemSlug(item);
+const title = `${displayName(item)} — ${collection.label} — UnitsDB`;
+const jsonHref = `/${collection.route}/${slug}.json`;
+
+function lookup(route: string, rawId: string | null | undefined) {
+  if (!rawId) return null;
+  const found = indexes.get(route)?.get(rawId);
+  if (!found) return null;
+  return { href: `/${route}/${itemSlug(found)}/`, name: displayName(found), id: found.unitsml_id ?? found.id };
+}
+const unitLink = (rawId: string | null | undefined) => lookup('units', rawId);
+const qtyLink = (rawId: string | null | undefined) => lookup('quantities', rawId);
+const dimensionLink = (rawId: string | null | undefined) => lookup('dimensions', rawId);
+const scaleLink = (rawId: string | null | undefined) => lookup('scales', rawId);
+const systemLink = (rawId: string | null | undefined) => lookup('systems', rawId);
+const prefixLink = (rawId: string | null | undefined) => lookup('prefixes', rawId);
+
+const symbols = item.symbols ?? {};
+const symbolList: any[] = item.symbol_list ?? (Object.keys(symbols).length ? [symbols] : []);
+---
+
+<Base title={title} description={`${displayName(item)} in UnitsDB (${collection.singular}).`} currentPath={`/${collection.route}/${slug}/`}>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">UnitsDB</a> / <a href={`/${collection.route}/`}>{collection.label}</a> / {displayName(item)}
+  </nav>
+
+  <div class="detail-header">
+    <div>
+      <h1>{displayName(item)}</h1>
+      <div class="detail-title">
+        {(symbols.unicode || symbols.ascii || item.symbol) && <span class="symbol">{symbols.unicode ?? symbols.ascii ?? item.symbol}</span>}
+        {item.unitsml_id && <code>{item.unitsml_id}</code>}
+        <span class="badge">{collection.singular}</span>
+        {isRemoved && <span class="badge warn">{item.status}</span>}
+        {!isRemoved && item.status === 'historic' && <span class="badge">historic</span>}
+        {!isRemoved && item.status === 'active' && <span class="badge teal">active</span>}
+        {!isRemoved && item.root && <span class="badge teal">root</span>}
+      </div>
+    </div>
+    <a class="json-link" href={jsonHref}>JSON</a>
+  </div>
+
+  {isRemoved && (
+    <div class="notice">
+      <strong>This unit has been deprecated and removed from UnitsDB.</strong>
+      <p>
+        Status: <code>{item.status}</code>{item.removed_in && <> · removed in <code>{item.removed_in}</code></>}.
+      </p>
+      {item.replacement && (
+        <p>Replaced by <a href={item.replacement.url}>{item.replacement.name} ({item.replacement.id})</a>.</p>
+      )}
+      {item.reason && <p>{item.reason}</p>}
+    </div>
+  )}
+
+  <h2>Identifiers</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Type</th><th>Identifier</th></tr></thead>
+      <tbody>
+        {(item.identifiers ?? []).map((i: any) => (
+          <tr><td>{i.type}</td><td><code>{i.id}</code></td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  {item.names?.length > 0 && (
+    <>
+      <h2>Names</h2>
+      <ul class="pill-list">
+        {item.names.map((n: any) => (
+          <li>{n.value} <span class="entity-id">{n.lang}</span></li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  {!isRemoved && collection.key === 'units' && (
+    <>
+      <h2>Properties</h2>
+      <dl class="facts">
+        {item.short && <><dt>Short name</dt><dd><code>{item.short}</code></dd></>}
+        <dt>Root unit</dt><dd>{item.root ? 'yes' : 'no'}</dd>
+        <dt>Composite</dt><dd>{item.composite ? 'yes' : 'no'}</dd>
+        {item.canonical_conversion?.factor && <><dt>Canonical factor</dt><dd><code>{item.canonical_conversion.factor}</code></dd></>}
+      </dl>
+
+      {symbolList.length > 0 && (
+        <>
+          <h2>Symbols</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>ASCII</th><th>Unicode</th><th>LaTeX</th><th>MathML</th></tr></thead>
+              <tbody>
+                {symbolList.map((s: any) => (
+                  <tr>
+                    <td><code>{s.id}</code></td>
+                    <td>{s.ascii}</td>
+                    <td>{s.unicode}</td>
+                    <td><code>{s.latex}</code></td>
+                    <td><code>{s.mathml}</code></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      <h2>Quantities</h2>
+      {item.quantities?.length ? (
+        <ul class="pill-list">
+          {item.quantities.map((q: any) => (
+            <li>
+              <a href={`/quantities/${q.slug}/`}>{q.name}</a>
+              {q.primary && <> <span class="badge teal">primary</span></>}
+            </li>
+          ))}
+        </ul>
+      ) : <p class="count-note">No quantity references.</p>}
+
+      {item.dimension && (
+        <>
+          <h2>Dimension</h2>
+          <p><a href={`/dimensions/${item.dimension.slug}/`}>{item.dimension.name}</a> — <code>{item.dimension.expression}</code></p>
+        </>
+      )}
+
+      {item.scale && (
+        <>
+          <h2>Scale</h2>
+          <p><a href={`/scales/${item.scale.slug}/`}>{item.scale.name}</a></p>
+        </>
+      )}
+
+      {item.systems?.length > 0 && (
+        <>
+          <h2>Unit systems</h2>
+          <ul class="pill-list">
+            {item.systems.map((s: any) => (
+              <li><a href={`/systems/${s.slug}/`}>{s.name}</a></li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {item.root_units?.length > 0 && (
+        <>
+          <h2>Root units</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Power</th><th>Unit</th><th>Prefix</th></tr></thead>
+              <tbody>
+                {item.root_units.map((ru: any) => (
+                  <tr>
+                    <td>{ru.power}</td>
+                    <td>{ru.unit?.slug ? <a href={`/units/${ru.unit.slug}/`}>{ru.unit.name}</a> : ru.unit?.name} {ru.unit?.symbol && <code>{ru.unit.symbol}</code>}</td>
+                    <td>{ru.prefix?.slug ? <a href={`/prefixes/${ru.prefix.slug}/`}>{ru.prefix.name}</a> : (ru.prefix?.name ?? '—')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {item.references?.length > 0 && (
+        <>
+          <h2>References</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Authority</th><th>Type</th><th>URI</th></tr></thead>
+              <tbody>
+                {item.references.map((r: any) => (
+                  <tr>
+                    <td>{r.authority}</td>
+                    <td>{r.type}</td>
+                    <td><code>{r.uri}</code></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  )}
+
+  {!isRemoved && collection.key === 'quantities' && (
+    <>
+      <h2>Properties</h2>
+      <dl class="facts">
+        {item.short && <><dt>Short name</dt><dd><code>{item.short}</code></dd></>}
+        <dt>Type</dt><dd>{item.type}</dd>
+        {item.dimension && <><dt>Dimension</dt><dd><a href={`/dimensions/${item.dimension.slug}/`}>{item.dimension.name}</a> <code>{item.dimension.expression}</code></dd></>}
+      </dl>
+      <h2>Measured by</h2>
+      {item.units?.length ? (
+        <ul class="pill-list">
+          {item.units.map((u: any) => (
+            <li><a href={`/units/${u.slug}/`}>{u.name}</a> {u.symbol && <code>{u.symbol}</code>}</li>
+          ))}
+        </ul>
+      ) : <p class="count-note">No units reference this quantity.</p>}
+      {item.references?.length > 0 && (
+        <>
+          <h2>References</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Authority</th><th>Type</th><th>URI</th></tr></thead>
+              <tbody>
+                {item.references.map((r: any) => (
+                  <tr><td>{r.authority}</td><td>{r.type}</td><td><code>{r.uri}</code></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  )}
+
+  {!isRemoved && collection.key === 'dimensions' && (
+    <>
+      <h2>Properties</h2>
+      <dl class="facts">
+        {item.short && <><dt>Short name</dt><dd><code>{item.short}</code></dd></>}
+        <dt>Expression</dt><dd><code>{item.expression}</code></dd>
+        <dt>Dimensionless</dt><dd>{item.dimensionless ? 'yes' : 'no'}</dd>
+      </dl>
+      {item.components?.length > 0 && (
+        <>
+          <h2>Components</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Key</th><th>Symbol</th><th>Power</th></tr></thead>
+              <tbody>
+                {item.components.map((c: any) => (
+                  <tr><td>{c.key}</td><td><code>{c.symbol}</code></td><td>{c.power}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <h2>Quantities</h2>
+      {item.quantities?.length ? (
+        <ul class="pill-list">
+          {item.quantities.map((q: any) => (
+            <li><a href={`/quantities/${q.slug}/`}>{q.name}</a></li>
+          ))}
+        </ul>
+      ) : <p class="count-note">No quantities use this dimension.</p>}
+    </>
+  )}
+
+  {!isRemoved && collection.key === 'prefixes' && (
+    <>
+      <h2>Properties</h2>
+      <dl class="facts">
+        <dt>Symbol</dt><dd><code>{item.symbol}</code></dd>
+        <dt>Base</dt><dd>{item.base}</dd>
+        <dt>Power</dt><dd>{item.power}</dd>
+        <dt>Value</dt><dd><code>{item.factor}</code> = {item.value}</dd>
+      </dl>
+      <h2>Units using this prefix</h2>
+      {item.units?.length ? (
+        <ul class="pill-list">
+          {item.units.map((u: any) => (
+            <li><a href={`/units/${u.slug}/`}>{u.name}</a> {u.symbol && <code>{u.symbol}</code>}</li>
+          ))}
+        </ul>
+      ) : <p class="count-note">No units use this prefix.</p>}
+    </>
+  )}
+
+  {!isRemoved && collection.key === 'scales' && (
+    <>
+      <h2>Properties</h2>
+      <dl class="facts">
+        {item.short && <><dt>Short name</dt><dd><code>{item.short}</code></dd></>}
+        <dt>Units</dt><dd>{item.unit_count}</dd>
+        {item.properties && Object.keys(item.properties).length > 0 && (
+          <><dt>Properties</dt><dd><pre>{JSON.stringify(item.properties, null, 2)}</pre></dd></>
+        )}
+        {item.operations && (
+          <><dt>Operations</dt><dd><pre>{JSON.stringify(item.operations, null, 2)}</pre></dd></>
+        )}
+      </dl>
+      {item.description?.length > 0 && (
+        <>
+          <h2>Description</h2>
+          {item.description.map((d: string) => <p>{d}</p>)}
+        </>
+      )}
+    </>
+  )}
+
+  {!isRemoved && collection.key === 'systems' && (
+    <>
+      <h2>Properties</h2>
+      <dl class="facts">
+        <dt>Short name</dt><dd><code>{item.short}</code></dd>
+        <dt>Acceptable</dt><dd>{item.acceptable === null ? '—' : item.acceptable ? 'yes' : 'no'}</dd>
+        <dt>Member units</dt><dd>{item.unit_count}</dd>
+        {item.base_units?.length > 0 && (
+          <><dt>Base units</dt><dd><pre>{JSON.stringify(item.base_units, null, 2)}</pre></dd></>
+        )}
+      </dl>
+    </>
+  )}
+
+  {!isRemoved && collection.key === 'currencies' && (
+    <>
+      <h2>Properties</h2>
+      <dl class="facts">
+        <dt>Status</dt><dd>{item.status ?? '—'}</dd>
+        <dt>Minor unit exponent</dt><dd>{item.minor_unit_exponent ?? '—'}</dd>
+        {item.quantity_references?.length > 0 && (
+          <dt>Quantities</dt>
+          <dd>
+            <ul class="pill-list">
+              {item.quantity_references.map((qr: any) => {
+                const l = qtyLink(qr.id);
+                return <li>{l ? <a href={l.href}>{l.name}</a> : <code>{qr.id}</code>}</li>;
+              })}
+            </ul>
+          </dd>
+        )}
+        {item.unit_system_reference?.length > 0 && (
+          <dt>Unit system</dt>
+          <dd>
+            <ul class="pill-list">
+              {item.unit_system_reference.map((sr: any) => {
+                const l = systemLink(sr.id);
+                return <li>{l ? <a href={l.href}>{l.name}</a> : <code>{sr.id}</code>}</li>;
+              })}
+            </ul>
+          </dd>
+        )}
+      </dl>
+    </>
+  )}
+
+  <p class="json-link">Static JSON: <a href={jsonHref}>https://unitsdb.org{jsonHref}</a></p>
+  <details class="raw">
+    <summary>Raw record</summary>
+    <pre>{JSON.stringify(item, null, 2)}</pre>
+  </details>
+</Base>

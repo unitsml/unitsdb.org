@@ -86,7 +86,7 @@ h3 { font-size: 1.05rem; margin: 1.4rem 0 0.5rem; }
   color: var(--text);
   letter-spacing: -0.01em;
 }
-.brand img { width: 26px; height: 26px; }
+.brand img { width: 28px; height: 32px; object-fit: contain; }
 .brand:hover { text-decoration: none; }
 .top-nav {
   display: flex;

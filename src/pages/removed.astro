@@ -5,31 +5,29 @@ import { getRemoved } from '../lib/data';
 const removed = getRemoved();
 ---
 
-<Base title="Removed units — UnitsDB" description="Units that have been deprecated and removed from UnitsDB, with their resolving status pages." currentPath="/removed/">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">UnitsDB</a> / Removed units
-  </nav>
-  <h1>Removed units</h1>
-  <p class="lead">
-    These units are no longer part of the UnitsDB register. Their identifiers remain resolvable
-    at their original URLs so references continue to find them and see their status.
-  </p>
-
-  {removed.length === 0 ? (
-    <p class="count-note">No removed units are recorded.</p>
-  ) : (
-    <div class="entity-list">
+<Base title="Removed units — UnitsDB" description="Units that have been deprecated and removed from UnitsDB, with their resolving status pages.">
+  <div class="unitsdb-type">
+    <h1>Removed units</h1>
+    <p class="unitsdb-lead">
+      These units are no longer part of the UnitsDB register. Their identifiers remain resolvable
+      at their original URLs so references continue to find them and see their status.
+    </p>
+    <div class="unitsdb-list">
       {removed.map((r) => (
-        <a class="entity-row" href={`/units/${r.slug}/`}>
-          <span class="entity-main">
-            <span class="entity-name">{r.name}</span>
-            <span class="entity-id">{r.id}</span>
-            <span class="badge warn">{r.status}</span>
-            {r.replacement && <span class="entity-id">replaced by {r.replacement.name} ({r.replacement.id})</span>}
-          </span>
-          <span class="entity-symbol">{r.removed_in ?? ''}</span>
+        <a class="unitsdb-item" href={`/units/${r.slug}/`}>
+          <strong>{r.name}</strong>
+          <code>{r.status}</code>
         </a>
       ))}
     </div>
-  )}
+  </div>
 </Base>
+
+<style>
+  .unitsdb-type { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem; }
+  .unitsdb-lead { color: var(--vp-c-text-2); margin-bottom: 2rem; }
+  .unitsdb-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .unitsdb-item { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: var(--vp-c-bg-soft); border: 1px solid var(--vp-c-divider); border-radius: 8px; text-decoration: none; color: inherit; }
+  .unitsdb-item:hover { border-color: var(--vp-c-brand-1); }
+  .unitsdb-item code { font-size: 0.875rem; color: var(--vp-c-text-3); }
+</style>

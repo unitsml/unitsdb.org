@@ -1,19 +1,25 @@
 ---
 import Base from '../layouts/Base.astro';
-import { COLLECTIONS, getMeta, getRemoved, getStats } from '../lib/data';
+import { COLLECTIONS, collectionItems, displayName, getMeta, getRemoved, itemSlug } from '../lib/data';
 
 const meta = getMeta();
-const stats = getStats();
 const removed = getRemoved();
-const counts: Record<string, number> = {
-  units: stats.units,
-  quantities: stats.quantities,
-  dimensions: stats.dimensions,
-  prefixes: stats.prefixes,
-  scales: stats.scales,
-  systems: stats.unit_systems,
-  currencies: stats.currencies,
-};
+function symbolFor(collection: any, item: any): string {
+  if (collection.key === 'units' || collection.key === 'prefixes') return item.symbols?.unicode ?? item.symbols?.ascii ?? item.symbol ?? '';
+  if (collection.key === 'dimensions') return item.expression ?? '';
+  if (collection.key === 'quantities' || collection.key === 'dimensions') return item.dimension?.expression ?? item.expression ?? '';
+  if (collection.key === 'scales') return item.short ?? '';
+  if (collection.key === 'systems') return item.short ?? '';
+  if (collection.key === 'currencies') return item.unitsml_id?.replace(/^cur:/, '') ?? '';
+  return '';
+}
+const sections = COLLECTIONS.map((collection) => {
+  const items = collectionItems(collection)
+    .slice()
+    .sort((a, b) => displayName(a).localeCompare(displayName(b)))
+    .map((item) => ({ href: `/${collection.route}/${itemSlug(item)}/`, name: displayName(item), symbol: symbolFor(collection, item), id: item.unitsml_id ?? item.id ?? '', status: item.status ?? null }));
+  return { collection, items };
+});
 const source = meta.release ?? meta.commit ?? 'a local checkout';
 ---
 
@@ -31,18 +37,26 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
       <div id="unitsdb-search-results" class="unitsdb-list"></div>
     </div>
 
-    <h2>Collections</h2>
-    <div class="unitsdb-grid">
-      {COLLECTIONS.map((c) => (
-        <a href={`/${c.route}/`} class="unitsdb-card" id={c.route}>
-          <div class="unitsdb-card-head">
-            <h3>{c.label}</h3>
-            <span class="unitsdb-count">{counts[c.key as keyof typeof counts] ?? 0}</span>
+    {sections.map(({ collection, items }) => (
+      <section class="unitsdb-section" aria-labelledby={collection.route}>
+        <div class="unitsdb-section-head">
+          <div class="unitsdb-section-title">
+            <h2 id={collection.route}>{collection.label}</h2>
+            <span class="unitsdb-count">{items.length}</span>
           </div>
-          <p class="unitsdb-desc">{c.description}</p>
-        </a>
-      ))}
-    </div>
+          <a class="unitsdb-explore" href={`/${collection.route}/`}>Explore all {collection.label.toLowerCase()} →</a>
+        </div>
+        <p class="unitsdb-section-desc">{collection.description}</p>
+        <div class="unitsdb-entry-grid">
+          {items.map((entry) => (
+            <a class="unitsdb-entry" href={entry.href} title={`${entry.name}${entry.id ? ` — ${entry.id}` : ''}`}>
+              <span class="unitsdb-entry-name">{entry.name}</span>
+              {entry.symbol && <code>{entry.symbol}</code>}
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
 
     <details class="unitsdb-data">
       <summary>Data access — JSON and JSON-LD endpoints</summary>
@@ -78,7 +92,7 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
     margin-bottom: 1.5rem;
   }
   .unitsdb-search {
-    margin-bottom: 1.75rem;
+    margin-bottom: 1rem;
   }
   .unitsdb-search input {
     width: 100%;
@@ -104,48 +118,74 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
   .unitsdb-search-status:empty {
     display: none;
   }
-  .unitsdb-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 1rem;
+  .unitsdb-section {
+    margin-top: 2rem;
   }
-  .unitsdb-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 1.5rem;
-    background: var(--vp-c-bg-soft);
-    border: 1px solid var(--vp-c-divider);
-    border-radius: 12px;
-    text-decoration: none;
-    color: inherit;
-    transition: all 0.25s ease;
-    scroll-margin-top: 88px;
-  }
-  .unitsdb-card:hover {
-    border-color: var(--vp-c-brand-1);
-    box-shadow: 0 4px 16px rgba(45, 44, 105, 0.06);
-  }
-  .unitsdb-card-head {
+  .unitsdb-section-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 1rem;
+    flex-wrap: wrap;
   }
-  .unitsdb-card h3 {
+  .unitsdb-section-title {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+  .unitsdb-section-title h2 {
     margin: 0;
-    color: var(--vp-c-text-1);
+    scroll-margin-top: 84px;
   }
   .unitsdb-count {
     font-size: 0.875rem;
     color: var(--vp-c-text-3);
     white-space: nowrap;
   }
-  .unitsdb-desc {
-    margin: 0;
+  .unitsdb-explore {
     font-size: 0.875rem;
-    line-height: 1.55;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .unitsdb-section-desc {
+    font-size: 0.875rem;
     color: var(--vp-c-text-2);
+    margin: 0.35rem 0 0.75rem;
+  }
+  .unitsdb-entry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 0.4rem;
+  }
+  .unitsdb-entry {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    background: var(--vp-c-bg-soft);
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--vp-c-text-1);
+    font-size: 0.875rem;
+    min-width: 0;
+  }
+  .unitsdb-entry:hover {
+    border-color: var(--vp-c-brand-1);
+    color: var(--vp-c-brand-1);
+  }
+  .unitsdb-entry-name {
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  .unitsdb-entry code {
+    font-size: 0.78rem;
+    color: var(--vp-c-text-3);
+    background: transparent;
+    padding: 0;
+    white-space: nowrap;
   }
   .unitsdb-list {
     display: flex;
@@ -187,7 +227,7 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
     color: var(--vp-c-brand-1);
   }
   .unitsdb-data {
-    margin-top: 2rem;
+    margin-top: 2.5rem;
     padding: 0.75rem 1rem;
     border: 1px solid var(--vp-c-divider);
     border-radius: 8px;
@@ -202,6 +242,11 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
     font-size: 0.875rem;
     line-height: 1.7;
     margin: 0.75rem 0 0;
+  }
+  @media (max-width: 640px) {
+    .unitsdb-entry-grid {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
 

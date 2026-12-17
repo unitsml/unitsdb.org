@@ -5,68 +5,64 @@ import { COLLECTIONS, collectionItems, displayName, itemSlug, type Collection } 
 export function getStaticPaths() {
   return COLLECTIONS.map((collection) => ({ params: { type: collection.route }, props: { collection } }));
 }
+
 const { collection } = Astro.props as { collection: Collection };
 const items = collectionItems(collection);
-const rows = items.map((item) => {
-  const slug = itemSlug(item);
-  let symbol = '';
-  if (collection.key === 'units' || collection.key === 'prefixes') symbol = item.symbols?.unicode ?? item.symbols?.ascii ?? item.symbol ?? '';
-  if (collection.key === 'dimensions') symbol = item.expression ?? '';
-  if (collection.key === 'quantities') symbol = item.type ? `${item.type} · ${item.dimension?.expression ?? ''}`.trim() : '';
-  if (collection.key === 'systems') symbol = item.short ?? '';
-  if (collection.key === 'scales') symbol = `${item.unit_count ?? 0} units`;
-  if (collection.key === 'currencies') symbol = item.minor_unit_exponent !== null && item.minor_unit_exponent !== undefined ? `minor unit 10⁻${item.minor_unit_exponent}` : '';
-  return { slug, item, display: displayName(item), symbol };
-});
-const title = `${collection.label} — UnitsDB`;
-const currentPath = `/${collection.route}/`;
+const rows = items.map((item) => ({
+  slug: itemSlug(item),
+  name: displayName(item),
+  symbol: collection.key === 'units' || collection.key === 'prefixes'
+    ? (item.symbols?.unicode ?? item.symbols?.ascii ?? item.symbol ?? '')
+    : collection.key === 'dimensions' ? item.expression ?? '' : '',
+}));
 ---
 
-<Base title={title} description={collection.description} currentPath={currentPath}>
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">UnitsDB</a> / {collection.label}
-  </nav>
-  <h1>{collection.label}</h1>
-  <p class="lead">{collection.description}</p>
-
-  <div class="toolbar">
-    <input id="filter" type="search" placeholder={`Filter ${collection.label.toLowerCase()}…`} aria-label={`Filter ${collection.label}`} />
-    <span class="count-note" id="count-note">{items.length} entries · <a href={`/${collection.route === 'systems' ? 'unit_systems' : collection.route}.json`}>JSON</a></span>
+<Base title={`${collection.label} — UnitsDB`} description={collection.description}>
+  <div class="unitsdb-type">
+    <h1>{collection.label}</h1>
+    <p class="unitsdb-count">{items.length} entries</p>
+    <div class="unitsdb-list">
+      {rows.map((row) => (
+        <a href={`/${collection.route}/${row.slug}/`} class="unitsdb-item">
+          <strong>{row.name}</strong>
+          {row.symbol && <code>{row.symbol}</code>}
+        </a>
+      ))}
+    </div>
   </div>
-
-  <div class="entity-list" id="entity-list">
-    {rows.map(({ slug, item, display, symbol }) => (
-      <a class="entity-row" href={`/${collection.route}/${slug}/`} data-search={`${display} ${item.unitsml_id ?? ''} ${item.id ?? ''} ${symbol}`.toLowerCase()}>
-        <span class="entity-main">
-          <span class="entity-name">{display}</span>
-          {item.unitsml_id && <span class="entity-id">{item.unitsml_id}</span>}
-          {item.status === 'historic' && <span class="badge">historic</span>}
-          {item.status === 'active' && <span class="badge teal">active</span>}
-          {item.root && <span class="badge teal">root</span>}
-        </span>
-        {symbol && <span class="entity-symbol">{symbol}</span>}
-      </a>
-    ))}
-  </div>
-
-  <script is:inline>
-    (function () {
-      var input = document.getElementById('filter');
-      var list = document.getElementById('entity-list');
-      var note = document.getElementById('count-note');
-      if (!input || !list) return;
-      var rows = Array.prototype.slice.call(list.querySelectorAll('.entity-row'));
-      var total = rows.length;
-      input.addEventListener('input', function () {
-        var q = input.value.trim().toLowerCase();
-        var shown = 0;
-        rows.forEach(function (row) {
-          var match = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1;
-          row.style.display = match ? '' : 'none';
-          if (match) shown++;
-        });
-        if (note) note.textContent = (q ? shown + ' of ' + total : total) + ' entries';
-      });
-    })();
-  </script>
 </Base>
+
+<style>
+  .unitsdb-type {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+  }
+  .unitsdb-count {
+    color: var(--vp-c-text-3);
+    margin-bottom: 2rem;
+  }
+  .unitsdb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .unitsdb-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: var(--vp-c-bg-soft);
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .unitsdb-item:hover {
+    border-color: var(--vp-c-brand-1);
+  }
+  .unitsdb-item code {
+    font-size: 0.875rem;
+    color: var(--vp-c-text-3);
+  }
+</style>

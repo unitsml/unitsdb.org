@@ -470,9 +470,9 @@ for (const [key, items] of Object.entries(collections)) {
   const route = routes[key];
   for (const item of items) writeJson(PUBLIC_OUT, path.join(route, `${item.slug}.json`), item);
 }
+const currentUnitSlugs = new Set(unitsOut.map((u) => u.slug));
 for (const removed of removedOut) {
-  const existing = path.join(PUBLIC_OUT, routes.units, `${removed.slug}.json`);
-  if (fs.existsSync(existing)) throw new Error(`removed unit ${removed.id} collides with a current unit JSON route`);
+  if (currentUnitSlugs.has(removed.slug)) throw new Error(`removed unit ${removed.id} collides with a current unit route`);
   writeJson(PUBLIC_OUT, path.join(routes.units, `${removed.slug}.json`), removed);
 }
 

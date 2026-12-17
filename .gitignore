@@ -19,6 +19,7 @@ public/currencies.json
 public/index.json
 public/stats.json
 public/removed-units.json
+public/search.json
 public/units.jsonld
 public/quantities.jsonld
 public/dimensions.jsonld

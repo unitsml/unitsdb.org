@@ -8,22 +8,31 @@ export function getStaticPaths() {
 
 const { collection } = Astro.props as { collection: Collection };
 const items = collectionItems(collection);
-const rows = items.map((item) => ({
-  slug: itemSlug(item),
-  name: displayName(item),
-  symbol: collection.key === 'units' || collection.key === 'prefixes'
-    ? (item.symbols?.unicode ?? item.symbols?.ascii ?? item.symbol ?? '')
-    : collection.key === 'dimensions' ? item.expression ?? '' : '',
-}));
+const rows = items
+  .map((item) => {
+    let symbol = '';
+    if (collection.key === 'units' || collection.key === 'prefixes') symbol = item.symbols?.unicode ?? item.symbols?.ascii ?? item.symbol ?? '';
+    else if (collection.key === 'dimensions') symbol = item.expression ?? '';
+    else if (collection.key === 'quantities' || collection.key === 'scales') symbol = item.unitsml_id ?? '';
+    else if (collection.key === 'systems') symbol = item.short ?? '';
+    else if (collection.key === 'currencies') symbol = item.unitsml_id ?? '';
+    return { slug: itemSlug(item), item, name: displayName(item), symbol };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name));
+const jsonFile = collection.key === 'systems' ? 'unit_systems.json' : `${collection.key}.json`;
 ---
 
 <Base title={`${collection.label} — UnitsDB`} description={collection.description}>
   <div class="unitsdb-type">
     <h1>{collection.label}</h1>
-    <p class="unitsdb-count">{items.length} entries</p>
-    <div class="unitsdb-list">
+    <p class="unitsdb-lead">{collection.description}</p>
+    <div class="unitsdb-toolbar">
+      <input id="filter" type="search" placeholder={`Filter ${collection.label.toLowerCase()}…`} aria-label={`Filter ${collection.label}`} autocomplete="off" />
+      <p class="unitsdb-count" id="count-note">{items.length} entries · <a href={`/${jsonFile}`}>JSON</a></p>
+    </div>
+    <div class="unitsdb-list" id="entity-list">
       {rows.map((row) => (
-        <a href={`/${collection.route}/${row.slug}/`} class="unitsdb-item">
+        <a href={`/${collection.route}/${row.slug}/`} class="unitsdb-item" data-search={`${row.name} ${row.item.unitsml_id ?? ''} ${row.item.id ?? ''} ${row.symbol}`.toLowerCase()}>
           <strong>{row.name}</strong>
           {row.symbol && <code>{row.symbol}</code>}
         </a>
@@ -38,9 +47,36 @@ const rows = items.map((item) => ({
     margin: 0 auto;
     padding: 2rem 1rem;
   }
+  .unitsdb-lead {
+    color: var(--vp-c-text-2);
+    margin-bottom: 1.25rem;
+  }
+  .unitsdb-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .unitsdb-toolbar input {
+    flex: 1 1 280px;
+    max-width: 460px;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 8px;
+    background: var(--vp-c-bg);
+    color: var(--vp-c-text-1);
+    font: inherit;
+    font-size: 0.9rem;
+  }
+  .unitsdb-toolbar input:focus {
+    outline: none;
+    border-color: var(--vp-c-brand-1);
+    box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
+  }
   .unitsdb-count {
     color: var(--vp-c-text-3);
-    margin-bottom: 2rem;
+    margin: 0;
   }
   .unitsdb-list {
     display: flex;
@@ -51,6 +87,7 @@ const rows = items.map((item) => ({
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 1rem;
     padding: 0.75rem 1rem;
     background: var(--vp-c-bg-soft);
     border: 1px solid var(--vp-c-divider);
@@ -66,3 +103,24 @@ const rows = items.map((item) => ({
     color: var(--vp-c-text-3);
   }
 </style>
+
+<script is:inline>
+  (function () {
+    var input = document.getElementById('filter');
+    var list = document.getElementById('entity-list');
+    var note = document.getElementById('count-note');
+    if (!input || !list) return;
+    var rows = Array.prototype.slice.call(list.querySelectorAll('.unitsdb-item'));
+    var total = rows.length;
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase();
+      var shown = 0;
+      rows.forEach(function (row) {
+        var match = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1;
+        row.style.display = match ? '' : 'none';
+        if (match) shown++;
+      });
+      if (note) note.textContent = (q ? shown + ' of ' + total : total) + ' entries';
+    });
+  })();
+</script>

@@ -20,37 +20,50 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
 <Base title="UnitsDB" description="Browse the complete database of scientific units">
   <div class="unitsdb-index">
     <h1>UnitsDB</h1>
-    <p class="unitsdb-lead">The comprehensive database of scientific units of measure, quantities, dimensions, and prefixes.</p>
+    <p class="unitsdb-lead">
+      The comprehensive database of scientific units of measure, quantities, dimensions, and prefixes.
+      Built from the UnitsDB data release <code>{source}</code>{meta.schema_version && <> (schema <code>{meta.schema_version}</code>)</>}.
+    </p>
+
+    <div class="unitsdb-search" role="search">
+      <input id="unitsdb-search" type="search" placeholder="Search all UnitsDB entries (name, identifier, symbol)…" aria-label="Search all UnitsDB entries" autocomplete="off" />
+      <p id="unitsdb-search-status" class="unitsdb-search-status" aria-live="polite"></p>
+      <div id="unitsdb-search-results" class="unitsdb-list"></div>
+    </div>
+
+    <h2>Collections</h2>
     <div class="unitsdb-grid">
       {COLLECTIONS.map((c) => (
-        <a href={`/${c.route}/`} class="unitsdb-card">
-          <h3>{c.label}</h3>
-          <span class="unitsdb-count">{counts[c.key as keyof typeof counts] ?? 0}</span>
+        <a href={`/${c.route}/`} class="unitsdb-card" id={c.route}>
+          <div class="unitsdb-card-head">
+            <h3>{c.label}</h3>
+            <span class="unitsdb-count">{counts[c.key as keyof typeof counts] ?? 0}</span>
+          </div>
+          <p class="unitsdb-desc">{c.description}</p>
         </a>
       ))}
     </div>
 
-    <h2>Data access</h2>
-    <p>
-      Built from the UnitsDB data release <code>{source}</code>
-      {meta.schema_version && <> · schema <code>{meta.schema_version}</code></>}
-      · <a href="https://github.com/unitsml/unitsdb">source data</a>
-      · <a href="/index.json">JSON API</a>
-      · <a href="/unitsdb.jsonld">JSON-LD</a>.
-    </p>
-    <p>
-      Collections: <code>/units.json</code>, <code>/quantities.json</code>,
-      <code>/dimensions.json</code>, <code>/prefixes.json</code>, <code>/scales.json</code>,
-      <code>/unit_systems.json</code>, <code>/currencies.json</code>, <code>/index.json</code>,
-      <code>/stats.json</code>, <code>/removed-units.json</code>; per-entry files follow
-      <code>/&lt;collection&gt;/&lt;slug&gt;.json</code>.
-    </p>
-    <p>
-      Removed units keep resolving at their original URLs:
-      {removed.length === 0
-        ? 'none are recorded yet.'
-        : <><a href="/removed/">{removed.length === 1 ? 'one recorded removed unit' : `${removed.length} removed units`}</a>.</>}
-    </p>
+    <details class="unitsdb-data">
+      <summary>Data access — JSON and JSON-LD endpoints</summary>
+      <p>
+        Collection files: <a href="/units.json"><code>/units.json</code></a>, <a href="/quantities.json"><code>/quantities.json</code></a>,
+        <a href="/dimensions.json"><code>/dimensions.json</code></a>, <a href="/prefixes.json"><code>/prefixes.json</code></a>,
+        <a href="/scales.json"><code>/scales.json</code></a>, <a href="/unit_systems.json"><code>/unit_systems.json</code></a>,
+        <a href="/currencies.json"><code>/currencies.json</code></a>, <a href="/index.json"><code>/index.json</code></a>,
+        <a href="/stats.json"><code>/stats.json</code></a>, and <a href="/removed-units.json"><code>/removed-units.json</code></a>.
+      </p>
+      <p>
+        Per-entry JSON: <code>/&lt;collection&gt;/&lt;slug&gt;.json</code> (for example
+        <a href="/units/u_cubic_inch.json"><code>/units/u_cubic_inch.json</code></a>).
+        JSON-LD: <a href="/unitsdb.jsonld"><code>/unitsdb.jsonld</code></a> and per-collection <code>.jsonld</code> files.
+        Removed units keep resolving at their original URLs:
+        {removed.length === 0
+          ? 'none are recorded yet.'
+          : <a href="/removed/">{removed.length === 1 ? 'one recorded removed unit' : `${removed.length} removed units`}</a>}
+        · <a href="https://github.com/unitsml/unitsdb">source data</a>.
+      </p>
+    </details>
   </div>
 </Base>
 
@@ -62,11 +75,38 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
   }
   .unitsdb-lead {
     color: var(--vp-c-text-2);
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .unitsdb-search {
+    margin-bottom: 1.75rem;
+  }
+  .unitsdb-search input {
+    width: 100%;
+    max-width: 560px;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 8px;
+    background: var(--vp-c-bg);
+    color: var(--vp-c-text-1);
+    font: inherit;
+    font-size: 0.95rem;
+  }
+  .unitsdb-search input:focus {
+    outline: none;
+    border-color: var(--vp-c-brand-1);
+    box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
+  }
+  .unitsdb-search-status {
+    font-size: 0.85rem;
+    color: var(--vp-c-text-3);
+    margin: 0.5rem 0 0;
+  }
+  .unitsdb-search-status:empty {
+    display: none;
   }
   .unitsdb-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 1rem;
   }
   .unitsdb-card {
@@ -80,10 +120,17 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
     text-decoration: none;
     color: inherit;
     transition: all 0.25s ease;
+    scroll-margin-top: 88px;
   }
   .unitsdb-card:hover {
     border-color: var(--vp-c-brand-1);
     box-shadow: 0 4px 16px rgba(45, 44, 105, 0.06);
+  }
+  .unitsdb-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
   .unitsdb-card h3 {
     margin: 0;
@@ -92,5 +139,113 @@ const source = meta.release ?? meta.commit ?? 'a local checkout';
   .unitsdb-count {
     font-size: 0.875rem;
     color: var(--vp-c-text-3);
+    white-space: nowrap;
+  }
+  .unitsdb-desc {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--vp-c-text-2);
+  }
+  .unitsdb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .unitsdb-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--vp-c-bg-soft);
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .unitsdb-item:hover {
+    border-color: var(--vp-c-brand-1);
+  }
+  .unitsdb-item code {
+    font-size: 0.875rem;
+    color: var(--vp-c-text-3);
+  }
+  .unitsdb-result-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+  .unitsdb-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.125rem 0.45rem;
+    border-radius: 999px;
+    background: var(--vp-c-brand-soft);
+    color: var(--vp-c-brand-1);
+  }
+  .unitsdb-data {
+    margin-top: 2rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 8px;
+    background: var(--vp-c-bg-soft);
+  }
+  .unitsdb-data summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--vp-c-text-1);
+  }
+  .unitsdb-data p {
+    font-size: 0.875rem;
+    line-height: 1.7;
+    margin: 0.75rem 0 0;
   }
 </style>
+
+<script is:inline>
+  (function () {
+    var input = document.getElementById('unitsdb-search');
+    var results = document.getElementById('unitsdb-search-results');
+    var status = document.getElementById('unitsdb-search-status');
+    if (!input || !results || !status) return;
+
+    var esc = function (value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    };
+    var entriesPromise = null;
+    var timer = null;
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(run, 120);
+    });
+    function run() {
+      var q = input.value.trim().toLowerCase();
+      if (!q) {
+        results.innerHTML = '';
+        status.textContent = '';
+        return;
+      }
+      entriesPromise = entriesPromise || fetch('/search.json').then(function (r) { return r.json(); });
+      entriesPromise.then(function (entries) {
+        var hits = entries.filter(function (e) {
+          return [e.name, e.unitsml_id || '', e.symbol || '', e.label].join(' ').toLowerCase().indexOf(q) !== -1;
+        });
+        status.textContent = hits.length + (hits.length === 1 ? ' result' : ' results') + (hits.length > 50 ? ' (showing first 50)' : '');
+        results.innerHTML = hits.slice(0, 50).map(function (e) {
+          return '<a class="unitsdb-item" href="/' + esc(e.collection) + '/' + esc(e.slug) + '/">' +
+            '<strong>' + esc(e.name) + '</strong>' +
+            '<span class="unitsdb-result-meta"><span class="unitsdb-badge">' + esc(e.label) +
+            (e.status === 'deprecated' ? ' · deprecated' : '') + '</span>' +
+            (e.symbol ? '<code>' + esc(e.symbol) + '</code>' : '') + '</span></a>';
+        }).join('');
+      }).catch(function () {
+        status.textContent = 'Search index is unavailable.';
+      });
+    }
+  })();
+</script>

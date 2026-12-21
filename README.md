@@ -40,6 +40,6 @@ npm run build
 `npm run build` runs the projector and then the Astro static build. Generated data lives in
 `src/data/unitsdb/` and generated JSON endpoints in `public/`; both are gitignored.
 
-The GitHub Pages workflow checks out the `v2.2.5` release of `unitsml/unitsdb` into
+The GitHub Pages workflow checks out the `v2.2.6` release of `unitsml/unitsdb` into
 `unitsdb-data` and projects it at build time. Update `UNITSDB_REF` in
 `.github/workflows/pages.yml` when a new UnitsDB data release is published.

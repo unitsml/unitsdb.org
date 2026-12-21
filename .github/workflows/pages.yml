@@ -18,7 +18,7 @@ concurrency:
 
 env:
   # The UnitsDB data release the site is built from.
-  UNITSDB_REF: v2.2.5
+  UNITSDB_REF: v2.2.6
 
 jobs:
   build:

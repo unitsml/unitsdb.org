@@ -310,6 +310,7 @@ for (const u of unitsData.units ?? []) {
     composite: rootUnits !== null,
     status: u.status ?? null,
     canonical_conversion: u.canonical_conversion ?? null,
+    logarithmic_conversion: u.logarithmic_conversion ?? null,
     quantities,
     dimension,
     scale: scaleInfo,

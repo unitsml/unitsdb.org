@@ -43,6 +43,9 @@ const dimensionLink = (rawId: string | null | undefined) => lookup('dimensions',
 const scaleLink = (rawId: string | null | undefined) => lookup('scales', rawId);
 const systemLink = (rawId: string | null | undefined) => lookup('systems', rawId);
 const prefixLink = (rawId: string | null | undefined) => lookup('prefixes', rawId);
+const logReferenceUnit = item.logarithmic_conversion?.reference_unit?.id
+  ? unitLink(item.logarithmic_conversion.reference_unit.id)
+  : null;
 
 const symbols = item.symbols ?? {};
 const symbolList: any[] = item.symbol_list ?? (Object.keys(symbols).length ? [symbols] : []);
@@ -114,6 +117,32 @@ const symbolList: any[] = item.symbol_list ?? (Object.keys(symbols).length ? [sy
         <dt>Composite</dt><dd>{item.composite ? 'yes' : 'no'}</dd>
         {item.canonical_conversion?.factor && <><dt>Canonical factor</dt><dd><code>{item.canonical_conversion.factor}</code></dd></>}
       </dl>
+
+      {item.logarithmic_conversion && (
+        <>
+          <h2>Logarithmic conversion</h2>
+          <p class="count-note">
+            The logarithmic level <code>L</code> in this unit and the linear value <code>x</code> satisfy <code>L = {item.logarithmic_conversion.coefficient} · log<sub>{item.logarithmic_conversion.base}</sub>(x / x<sub>0</sub>)</code> and <code>x = x<sub>0</sub> · {item.logarithmic_conversion.base}<sup>L / {item.logarithmic_conversion.coefficient}</sup></code>, where <code>x<sub>0</sub></code> is {item.logarithmic_conversion.reference_unit ? 'the reference value in the reference unit' : 'a dimensionless reference ratio'}.
+          </p>
+          <dl class="facts">
+            <dt>Base</dt><dd><code>{item.logarithmic_conversion.base}</code></dd>
+            <dt>Kind</dt><dd>{item.logarithmic_conversion.kind}</dd>
+            <dt>Coefficient</dt><dd><code>{item.logarithmic_conversion.coefficient}</code></dd>
+            <dt>Reference value</dt><dd><code>{item.logarithmic_conversion.reference_value ?? '1'}</code></dd>
+            {item.logarithmic_conversion.reference_unit && (
+              <>
+                <dt>Reference unit</dt>
+                <dd>
+                  {logReferenceUnit
+                    ? <a href={logReferenceUnit.href}>{logReferenceUnit.name}</a>
+                    : <code>{item.logarithmic_conversion.reference_unit.id}</code>}
+                  {' '}<span class="entity-id">{item.logarithmic_conversion.reference_unit.type}:{item.logarithmic_conversion.reference_unit.id}</span>
+                </dd>
+              </>
+            )}
+          </dl>
+        </>
+      )}
 
       {symbolList.length > 0 && (
         <>
